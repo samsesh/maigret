@@ -292,10 +292,11 @@ class Settings:
 
             # A settings.json in the working directory may come with an
             # untrusted folder, so it cannot choose where updates come from.
+            cwd_settings_path = path.abspath(path.join(os.getcwd(), 'settings.json'))
             if (
-                filename == CWD_SETTINGS_PATH
+                path.abspath(filename) == cwd_settings_path
                 # run from a trusted file's own folder, it is that trusted file
-                and filename not in SETTINGS_FILES_PATHS[:-1]
+                and path.abspath(filename) not in [path.abspath(p) for p in SETTINGS_FILES_PATHS[:-1]]
             ):
                 for key in CWD_IGNORED_SETTINGS:
                     if data.pop(key, None) is not None:
