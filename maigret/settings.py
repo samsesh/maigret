@@ -4,6 +4,9 @@ import json
 import sys
 from typing import Any, Dict, List, Optional
 
+# May come with an untrusted folder, so it cannot choose where updates come from
+# or where the OpenAI key is sent.
+CWD_SETTINGS_PATH = path.join(os.getcwd(), 'settings.json')
 SETTINGS_FILES_PATHS = [
     path.join(path.dirname(path.realpath(__file__)), "resources/settings.json"),
     # System-wide policy. Lets an administrator or a distribution package
@@ -11,11 +14,8 @@ SETTINGS_FILES_PATHS = [
     # directory is read-only on a system-wide install anyway.
     '/etc/maigret/settings.json',
     path.expanduser('~/.maigret/settings.json'),
-    path.join(os.getcwd(), 'settings.json'),
+    CWD_SETTINGS_PATH,
 ]
-# May come with an untrusted folder, so it cannot choose where updates come from
-# or where the OpenAI key is sent.
-CWD_SETTINGS_PATH = SETTINGS_FILES_PATHS[-1]
 CWD_IGNORED_SETTINGS = ('db_update_meta_url', 'openai_api_base_url')
 
 
@@ -290,6 +290,8 @@ class Settings:
                     f"settings file '{filename}':  Settings must be a JSON object."
                 )
 
+            # A settings.json in the working directory may come with an
+            # untrusted folder, so it cannot choose where updates come from.
             if (
                 filename == CWD_SETTINGS_PATH
                 # run from a trusted file's own folder, it is that trusted file

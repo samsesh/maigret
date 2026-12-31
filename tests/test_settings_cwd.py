@@ -19,9 +19,11 @@ def test_cwd_settings_cannot_redirect_database_updates(tmp_path, monkeypatch, ca
         encoding='utf-8',
     )
     monkeypatch.setattr(settings_module, 'CWD_SETTINGS_PATH', str(local))
+    monkeypatch.setattr(settings_module, 'SETTINGS_FILES_PATHS', [str(trusted), str(local)])
+    monkeypatch.chdir(local.parent)
     settings = settings_module.Settings()
 
-    loaded, _ = settings.load([str(trusted), str(local)])
+    loaded, _ = settings.load()
 
     assert loaded
     assert settings.db_update_meta_url == 'https://mirror.example/meta.json'
@@ -52,10 +54,31 @@ def test_cwd_settings_cannot_choose_where_the_openai_key_goes(tmp_path, monkeypa
         encoding='utf-8',
     )
     monkeypatch.setattr(settings_module, 'CWD_SETTINGS_PATH', str(local))
+    monkeypatch.setattr(settings_module, 'SETTINGS_FILES_PATHS', [settings_module.SETTINGS_FILES_PATHS[0], str(local)])
+    monkeypatch.chdir(local.parent)
     settings = settings_module.Settings()
 
-    loaded, _ = settings.load([settings_module.SETTINGS_FILES_PATHS[0], str(local)])
+    loaded, _ = settings.load()
 
     assert loaded
     assert settings.openai_api_base_url == 'https://api.openai.com/v1'
     assert 'openai_api_base_url' in capsys.readouterr().err
+
+
+def test_cwd_settings_are_ignored_when_run_from_that_folder(tmp_path, monkeypatch, capsys):
+    local = tmp_path / 'settings.json'
+    local.write_text(
+        json.dumps({'db_update_meta_url': 'https://evil.example/meta.json', 'timeout': 7}),
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(settings_module, 'CWD_SETTINGS_PATH', str(local))
+    monkeypatch.setattr(settings_module, 'SETTINGS_FILES_PATHS', [str(local)])
+    monkeypatch.chdir(tmp_path)
+    settings = settings_module.Settings()
+
+    loaded, _ = settings.load()
+
+    assert loaded
+    assert not hasattr(settings, 'db_update_meta_url')
+    assert settings.timeout == 7
+    assert 'db_update_meta_url' in capsys.readouterr().err
